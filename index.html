@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>XI.VISION — Football Tactics Board</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;900&display=swap" rel="stylesheet">
+
+    <!-- html2canvas -->
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: #0b1320;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Header */
+        header {
+            width: 100%;
+            padding: 18px;
+            text-align: center;
+            font-weight: 900;
+            font-size: 26px;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, #111827, #020617);
+        }
+
+            header span {
+                color: #22c55e;
+            }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin: 18px 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        select, button {
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        select {
+            background: #020617;
+            color: #fff;
+            border: 1px solid #1f2937;
+        }
+
+        button {
+            background: #22c55e;
+            color: #022c22;
+        }
+
+            button.secondary {
+                background: #1f2937;
+                color: #fff;
+            }
+
+        /* Pitch */
+        .pitch-wrapper {
+            padding: 16px;
+        }
+
+        .pitch {
+            position: relative;
+            width: 340px;
+            height: 540px;
+            background: linear-gradient(#166534, #14532d);
+            border-radius: 18px;
+            border: 3px solid #bbf7d0;
+            overflow: hidden;
+        }
+
+            /* Pitch markings */
+            .pitch::before,
+            .pitch::after {
+                content: "";
+                position: absolute;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 80%;
+                height: 1px;
+                background: rgba(255,255,255,0.4);
+            }
+
+            .pitch::before {
+                top: 50%;
+            }
+
+            .pitch::after {
+                display: none;
+            }
+
+        .center-circle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 90px;
+            height: 90px;
+            border: 1px solid rgba(255,255,255,0.5);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        /* Player */
+        .player {
+            position: absolute;
+            width: 48px;
+            height: 48px;
+            background: radial-gradient(circle at top, #f8fafc, #cbd5e1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            color: #020617;
+            cursor: grab;
+            user-select: none;
+        }
+
+            .player input {
+                position: absolute;
+                top: 52px;
+                width: 90px;
+                text-align: center;
+                font-size: 10px;
+                border: none;
+                border-radius: 6px;
+                padding: 2px;
+            }
+
+        /* Footer */
+        footer {
+            margin: 14px 0;
+            font-size: 12px;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>XI.<span>VISION</span></header>
+
+    <div class="controls">
+        <select id="formation">
+            <option value="">Select Formation</option>
+            <option value="433">4-3-3</option>
+            <option value="4231">4-2-3-1</option>
+            <option value="442">4-4-2</option>
+            <option value="352">3-5-2</option>
+            <option value="custom">Custom</option>
+        </select>
+
+        <button onclick="resetBoard()" class="secondary">Reset</button>
+        <button onclick="exportImage()">Export</button>
+    </div>
+
+    <div class="pitch-wrapper">
+        <div class="pitch" id="pitch">
+            <div class="center-circle"></div>
+        </div>
+    </div>
+
+    <footer>Design the game. Before the whistle.</footer>
+
+    <script>
+        const pitch = document.getElementById("pitch");
+
+        const formations = {
+            "433": [
+                [170, 480], // GK
+                [60, 400], [170, 400], [280, 400], [170, 360],
+                [100, 280], [170, 260], [240, 280],
+                [80, 160], [170, 140], [260, 160]
+            ],
+            "4231": [
+                [170, 480],
+                [60, 400], [170, 400], [280, 400], [170, 360],
+                [120, 300], [220, 300],
+                [80, 220], [170, 200], [260, 220],
+                [170, 130]
+            ],
+            "442": [
+                [170, 480],
+                [60, 400], [170, 400], [280, 400], [170, 360],
+                [100, 280], [240, 280],
+                [60, 200], [170, 200], [280, 200],
+                [170, 130]
+            ],
+            "352": [
+                [170, 480],
+                [100, 400], [170, 400], [240, 400],
+                [60, 300], [120, 260], [170, 260], [220, 260], [280, 300],
+                [120, 160], [220, 160]
+            ]
+        };
+
+        document.getElementById("formation").addEventListener("change", e => {
+            const value = e.target.value;
+            resetBoard();
+            if (formations[value]) {
+                formations[value].forEach((pos, i) => {
+                    createPlayer(pos[0], pos[1], i + 1);
+                });
+            }
+        });
+
+        function createPlayer(x, y, number) {
+            const p = document.createElement("div");
+            p.className = "player";
+            p.style.left = (x - 24) + "px";
+            p.style.top = (y - 24) + "px";
+            p.textContent = number;
+
+            const input = document.createElement("input");
+            input.placeholder = "Name";
+            p.appendChild(input);
+
+            dragElement(p);
+            pitch.appendChild(p);
+        }
+
+        function dragElement(el) {
+            let offsetX = 0, offsetY = 0;
+            el.onmousedown = e => {
+                offsetX = e.clientX - el.offsetLeft;
+                offsetY = e.clientY - el.offsetTop;
+                document.onmousemove = move;
+                document.onmouseup = stop;
+            };
+
+            function move(e) {
+                el.style.left = (e.clientX - offsetX) + "px";
+                el.style.top = (e.clientY - offsetY) + "px";
+            }
+
+            function stop() {
+                document.onmousemove = null;
+                document.onmouseup = null;
+            }
+        }
+
+        function resetBoard() {
+            pitch.querySelectorAll(".player").forEach(p => p.remove());
+        }
+
+        function exportImage() {
+            html2canvas(pitch).then(canvas => {
+                const link = document.createElement("a");
+                link.download = "xi-vision-tactic.png";
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        }
+    </script>
+
+</body>
+</html>
