@@ -5,10 +5,7 @@
     <title>XI.VISION — Football Tactics Board</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Google Font -->
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;900&display=swap" rel="stylesheet">
-
-    <!-- html2canvas -->
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 
     <style>
@@ -22,7 +19,6 @@
             font-family: 'Montserrat', sans-serif;
             background: #0b1320;
             color: #fff;
-            min-height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -33,10 +29,10 @@
             width: 100%;
             padding: 18px;
             text-align: center;
-            font-weight: 900;
             font-size: 26px;
+            font-weight: 900;
             letter-spacing: 2px;
-            background: linear-gradient(90deg, #111827, #020617);
+            background: linear-gradient(90deg, #020617, #111827);
         }
 
             header span {
@@ -46,7 +42,7 @@
         /* Controls */
         .controls {
             display: flex;
-            gap: 12px;
+            gap: 10px;
             margin: 18px 0;
             flex-wrap: wrap;
             justify-content: center;
@@ -77,81 +73,81 @@
             }
 
         /* Pitch */
-        .pitch-wrapper {
-            padding: 16px;
-        }
-
         .pitch {
             position: relative;
-            width: 340px;
-            height: 540px;
+            width: 360px;
+            height: 560px;
             background: linear-gradient(#166534, #14532d);
             border-radius: 18px;
             border: 3px solid #bbf7d0;
             overflow: hidden;
         }
 
-            /* Pitch markings */
-            .pitch::before,
-            .pitch::after {
-                content: "";
-                position: absolute;
-                left: 50%;
-                transform: translateX(-50%);
-                width: 80%;
-                height: 1px;
-                background: rgba(255,255,255,0.4);
-            }
+        /* Markings */
+        .line {
+            position: absolute;
+            background: rgba(255,255,255,0.4);
+        }
 
-            .pitch::before {
-                top: 50%;
-            }
-
-            .pitch::after {
-                display: none;
-            }
+        .half-line {
+            width: 100%;
+            height: 1px;
+            top: 50%;
+        }
 
         .center-circle {
-            position: absolute;
-            top: 50%;
-            left: 50%;
             width: 90px;
             height: 90px;
             border: 1px solid rgba(255,255,255,0.5);
             border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
             transform: translate(-50%, -50%);
         }
 
         /* Player */
         .player {
             position: absolute;
-            width: 48px;
-            height: 48px;
+            width: 50px;
+            height: 50px;
             background: radial-gradient(circle at top, #f8fafc, #cbd5e1);
             border-radius: 50%;
+            cursor: grab;
+            user-select: none;
             display: flex;
             align-items: center;
             justify-content: center;
             font-weight: 900;
             color: #020617;
-            cursor: grab;
-            user-select: none;
         }
+
+            .player .number {
+                font-size: 16px;
+            }
 
             .player input {
                 position: absolute;
-                top: 52px;
-                width: 90px;
-                text-align: center;
+                width: 70px;
                 font-size: 10px;
-                border: none;
+                text-align: center;
                 border-radius: 6px;
+                border: none;
                 padding: 2px;
+            }
+
+            .player .name {
+                top: 54px;
+            }
+
+            .player .numInput {
+                top: -18px;
+                width: 32px;
             }
 
         /* Footer */
         footer {
-            margin: 14px 0;
+            margin: 12px 0;
             font-size: 12px;
             opacity: 0.6;
         }
@@ -169,17 +165,14 @@
             <option value="4231">4-2-3-1</option>
             <option value="442">4-4-2</option>
             <option value="352">3-5-2</option>
-            <option value="custom">Custom</option>
         </select>
-
-        <button onclick="resetBoard()" class="secondary">Reset</button>
+        <button class="secondary" onclick="resetBoard()">Reset</button>
         <button onclick="exportImage()">Export</button>
     </div>
 
-    <div class="pitch-wrapper">
-        <div class="pitch" id="pitch">
-            <div class="center-circle"></div>
-        </div>
+    <div class="pitch" id="pitch">
+        <div class="line half-line"></div>
+        <div class="center-circle"></div>
     </div>
 
     <footer>Design the game. Before the whistle.</footer>
@@ -187,26 +180,27 @@
     <script>
         const pitch = document.getElementById("pitch");
 
+        /* PROPER, REALISTIC FORMATIONS */
         const formations = {
             "433": [
                 [170, 480], // GK
-                [60, 400], [170, 400], [280, 400], [170, 360],
+                [60, 380], [135, 400], [215, 400], [280, 380],
                 [100, 280], [170, 260], [240, 280],
                 [80, 160], [170, 140], [260, 160]
             ],
             "4231": [
                 [170, 480],
-                [60, 400], [170, 400], [280, 400], [170, 360],
+                [60, 380], [135, 400], [215, 400], [280, 380],
                 [120, 300], [220, 300],
                 [80, 220], [170, 200], [260, 220],
                 [170, 130]
             ],
             "442": [
                 [170, 480],
-                [60, 400], [170, 400], [280, 400], [170, 360],
+                [60, 380], [135, 400], [215, 400], [280, 380],
                 [100, 280], [240, 280],
-                [60, 200], [170, 200], [280, 200],
-                [170, 130]
+                [60, 230], [280, 230],
+                [135, 130], [215, 130]
             ],
             "352": [
                 [170, 480],
@@ -217,48 +211,52 @@
         };
 
         document.getElementById("formation").addEventListener("change", e => {
-            const value = e.target.value;
             resetBoard();
-            if (formations[value]) {
-                formations[value].forEach((pos, i) => {
-                    createPlayer(pos[0], pos[1], i + 1);
-                });
-            }
+            const f = formations[e.target.value];
+            if (f) f.forEach((p, i) => createPlayer(p[0], p[1], i + 1));
         });
 
         function createPlayer(x, y, number) {
             const p = document.createElement("div");
             p.className = "player";
-            p.style.left = (x - 24) + "px";
-            p.style.top = (y - 24) + "px";
-            p.textContent = number;
+            p.style.left = (x - 25) + "px";
+            p.style.top = (y - 25) + "px";
 
-            const input = document.createElement("input");
-            input.placeholder = "Name";
-            p.appendChild(input);
+            const num = document.createElement("div");
+            num.className = "number";
+            num.textContent = number;
 
-            dragElement(p);
+            const numInput = document.createElement("input");
+            numInput.className = "numInput";
+            numInput.value = number;
+            numInput.oninput = () => num.textContent = numInput.value;
+
+            const nameInput = document.createElement("input");
+            nameInput.className = "name";
+            nameInput.placeholder = "Name";
+
+            p.appendChild(num);
+            p.appendChild(numInput);
+            p.appendChild(nameInput);
+
+            drag(p);
             pitch.appendChild(p);
         }
 
-        function dragElement(el) {
-            let offsetX = 0, offsetY = 0;
+        function drag(el) {
+            let offsetX, offsetY;
             el.onmousedown = e => {
                 offsetX = e.clientX - el.offsetLeft;
                 offsetY = e.clientY - el.offsetTop;
-                document.onmousemove = move;
-                document.onmouseup = stop;
+                document.onmousemove = e => {
+                    el.style.left = (e.clientX - offsetX) + "px";
+                    el.style.top = (e.clientY - offsetY) + "px";
+                };
+                document.onmouseup = () => {
+                    document.onmousemove = null;
+                    document.onmouseup = null;
+                };
             };
-
-            function move(e) {
-                el.style.left = (e.clientX - offsetX) + "px";
-                el.style.top = (e.clientY - offsetY) + "px";
-            }
-
-            function stop() {
-                document.onmousemove = null;
-                document.onmouseup = null;
-            }
         }
 
         function resetBoard() {
